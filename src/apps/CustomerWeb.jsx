@@ -744,6 +744,7 @@ export default function CustomerWeb() {
           customer: draft.details.name.trim() || customer.fullName,
           phone: contactPhone,
           totalAmount,
+          paymentMethod: cleanPaymentMethod,
           items: itemList
         },
         orders,

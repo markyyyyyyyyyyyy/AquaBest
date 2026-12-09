@@ -36,8 +36,8 @@ export default function AdminOrderVerificationCard({ actorName = 'Owner / Super 
       setSavedRules(res.rules);
       setDraft(res.rules);
       const msg = res.rules.enabled
-        ? `Order verification gate saved: Orders above ${formatMoney(res.rules.high_value_threshold_php)}, over ${res.rules.max_items_per_order} containers, or ${res.rules.rapid_order_max_count + 1}+ rapid orders within ${res.rules.rapid_order_window_minutes} mins require Manager Verification.`
-        : 'Order verification gate disabled (all orders auto-queue without manager hold).';
+        ? `Order verification gate saved: Orders at or above ${formatMoney(res.rules.high_value_threshold_php)}, Cash/COD orders, orders over ${res.rules.max_items_per_order} containers, or rapid repeat orders require Manager/Admin Verification. Staff can confirm lower-value e-payments.`
+        : 'Extra anti-spam checks are off. Orders at or above ₱300 and Cash/COD orders still require Manager/Admin confirmation.';
       setFeedback(msg);
       onSaved?.(msg, res.rules);
     } catch (err) {
@@ -59,7 +59,7 @@ export default function AdminOrderVerificationCard({ actorName = 'Owner / Super 
           </p>
         </div>
         <span className={'mgmt-pill ' + (savedRules.enabled ? '' : 'ok')}>
-          {savedRules.enabled ? `Hold > ${formatMoney(savedRules.high_value_threshold_php)}` : 'Gate OFF'}
+          {savedRules.enabled ? `Hold ≥ ${formatMoney(savedRules.high_value_threshold_php)}` : 'Gate OFF'}
         </span>
       </div>
 
@@ -159,8 +159,8 @@ export default function AdminOrderVerificationCard({ actorName = 'Owner / Super 
 
       <p className="mgmt-sub" style={{ marginTop: 8 }}>
         Active rule: {preview.enabled
-          ? `Hold orders > ${formatMoney(preview.high_value_threshold_php)}, > ${preview.max_items_per_order} containers, or ${preview.rapid_order_max_count + 1}+ rapid orders within ${preview.rapid_order_window_minutes} mins.`
-          : 'Verification gate disabled.'}
+          ? `Manager/Admin: orders ≥ ${formatMoney(preview.high_value_threshold_php)}, Cash/COD orders, orders > ${preview.max_items_per_order} containers, or rapid repeat orders. Staff: lower-value e-payments.`
+          : 'Baseline approval remains: Manager/Admin for orders ≥ ₱300 and Cash/COD; staff can confirm e-payments below ₱300.'}
       </p>
       {feedback && <p className="mgmt-notice" role="status" style={{ marginTop: 8 }}>{feedback}</p>}
     </div>

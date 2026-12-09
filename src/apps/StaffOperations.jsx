@@ -56,6 +56,7 @@ import {
   isOrderEligibleForEightPmAutoCancel
 } from '../utils/deliveryScheduleCutoffs.js';
 import { formatPaymentMethodLabel } from '../components/PaymentMethodIcons.jsx';
+import { isDigitalPaymentMethod } from '../services/paymentConfigService.js';
 import OfflineStatusBanner from '../components/OfflineStatusBanner.jsx';
 import { makeClientEventId } from '../services/offlineOutbox.js';
 import { normalizePhonePH } from '../services/customerAuth.js';
@@ -993,6 +994,26 @@ export default function StaffOperations({ onLogout, onSessionUpdate, staffSessio
         notify(warnMsg);
         triggerHaptic('warning');
       });
+    }
+  };
+  const confirmCustomerOnlineOrder = async (order) => {
+    if (!online) {
+      setNotice('Reconnect before confirming a shared customer order.');
+      return;
+    }
+    if (order.source !== 'Online' || order.status !== 'Pending Confirmation' || Number(order.amount) >= 300
+        || !isDigitalPaymentMethod(order.paymentMethod) || isOrderPendingManagerVerification(order)) {
+      setNotice('Staff can confirm only online e-payment orders below ₱300 that are not held for manager review.');
+      return;
+    }
+    try {
+      const saved = await managementDataAdapter.confirmCustomerOrder(order.id);
+      setOrders((prev) => prev.map((item) => item.id === order.id
+        ? { ...item, status: saved.status, stage: 'pending', managerVerificationStatus: saved.managerVerificationStatus }
+        : item));
+      setNotice(`Order ${formatOrderTitle(order.customer, order.id)} confirmed and queued for staff processing.`);
+    } catch (error) {
+      setNotice(error?.message || 'Could not confirm this customer order.');
     }
   };
   const completeRefill = async (id) => {
@@ -2059,6 +2080,12 @@ export default function StaffOperations({ onLogout, onSessionUpdate, staffSessio
                         {page === 'queue' && o.stage === 'collection' && (
                           <button type="button" className="staffapp-primary" disabled={!online} onClick={() => setSelectedCollection((prev) => (prev.includes(o.id) ? prev.filter((id) => id !== o.id) : [...prev, o.id]))}>
                             {!online ? 'Offline (Read-Only)' : selectedCollection.includes(o.id) ? 'Unselect' : 'Select Collection'}
+                          </button>
+                        )}
+                        {page === 'queue' && o.stage === 'pending' && o.status === 'Pending Confirmation' && o.source === 'Online'
+                          && Number(o.amount) < 300 && isDigitalPaymentMethod(o.paymentMethod) && !isOrderPendingManagerVerification(o) && (
+                          <button type="button" className="staffapp-primary" disabled={!online} onClick={() => confirmCustomerOnlineOrder(o)}>
+                            {!online ? 'Offline (Read-Only)' : 'Confirm Order'}
                           </button>
                         )}
                         {page === 'queue' && o.stage === 'pending' && <button type="button" className="staffapp-primary" disabled={!online} onClick={() => claimRefill(o.id)}>{!online ? 'Offline (Read-Only)' : 'Claim Refill'}</button>}

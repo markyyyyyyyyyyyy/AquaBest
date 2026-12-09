@@ -5,6 +5,7 @@
 import { supabase, supabaseConfigured } from './supabaseClient.js';
 import { recordAuditEvent } from './auditLogService.js';
 import { formatShortOrderId } from '../utils/shortIds.js';
+import { isDigitalPaymentMethod } from './paymentConfigService.js';
 
 export const ORDER_VERIFICATION_SETTINGS_KEY = 'order_verification_rules';
 export const ORDER_VERIFICATION_STORAGE_KEY = 'aquabest-order-verification-rules-v1';
@@ -15,7 +16,7 @@ export const MANAGER_VERIFICATION_STATUS_LABEL = 'Pending Manager Verification';
 
 export const DEFAULT_VERIFICATION_RULES = Object.freeze({
   enabled: true,
-  high_value_threshold_php: 350,
+  high_value_threshold_php: 300,
   max_items_per_order: 10,
   rapid_order_window_minutes: 10,
   rapid_order_max_count: 2
@@ -199,9 +200,15 @@ export function evaluateOrderVerificationGate(
   let isHighValue = false;
   let isSpam = false;
 
-  if (totalAmount > cfg.high_value_threshold_php) {
+  if (totalAmount >= cfg.high_value_threshold_php) {
     isHighValue = true;
-    reasons.push(`High-value order (₱${totalAmount.toLocaleString('en-PH')} exceeds ₱${cfg.high_value_threshold_php.toLocaleString('en-PH')} threshold)`);
+    reasons.push(`High-value order (₱${totalAmount.toLocaleString('en-PH')} meets or exceeds ₱${cfg.high_value_threshold_php.toLocaleString('en-PH')} threshold)`);
+  }
+
+  const paymentMethod = orderDraft.paymentMethod || orderDraft.payment_method || 'cash';
+  if (totalAmount < cfg.high_value_threshold_php && !isDigitalPaymentMethod(paymentMethod)) {
+    isHighValue = true;
+    reasons.push('Cash / COD orders require manager or admin confirmation');
   }
 
   if (totalQty > cfg.max_items_per_order) {

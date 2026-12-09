@@ -899,9 +899,22 @@ export const supabaseDataAdapter = {
   async claimOrderTasks(ids, kind) {
     if (!supabaseConfigured || !supabase) throw new Error('Supabase is not configured.');
     const { data, error } = await supabase.rpc('claim_order_tasks', { p_ids: ids, p_kind: kind });
-    if (error) throw new Error(formatSupabaseError(error, 'claim_order_tasks'));
+    if (error) {
+      if (/selected order is not ready for this task/i.test(String(error.message || ''))) {
+        throw new Error('This order changed before it could be claimed. Refresh the queue and try again. If it still appears unavailable, ask a manager to check its status.');
+      }
+      throw new Error(formatSupabaseError(error, 'claim_order_tasks'));
+    }
     if (!Array.isArray(data) || data.length !== new Set(ids).size) throw new Error('The server did not acknowledge the selected tasks.');
     return data.map(row => mapOrderRowToUi(row));
+  },
+
+  async confirmCustomerOrder(id) {
+    if (!supabaseConfigured || !supabase) throw new Error('Supabase is not configured.');
+    const { data, error } = await supabase.rpc('confirm_customer_order_v2', { p_order_id: id });
+    if (error) throw new Error(formatSupabaseError(error, 'confirm_customer_order_v2'));
+    if (data?.id !== id) throw new Error('The server did not acknowledge the order confirmation.');
+    return mapOrderRowToUi(data);
   },
 
   async reviewPaymentReference(id, reference, decision, reason) {

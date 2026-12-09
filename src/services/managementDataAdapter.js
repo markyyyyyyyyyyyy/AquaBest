@@ -101,6 +101,18 @@ export function createManagementDataAdapter({ mode = 'supabase', storage } = {})
         if (!updated) throw new Error('This order is unavailable.');
         return { order: updated };
       },
+      confirmCustomerOrder: async (id) => {
+        const ws = loadDemoWorkspace(storage);
+        let updated = null;
+        ws.orders = (ws.orders || []).map((order) => {
+          if (order.id !== id) return order;
+          updated = { ...order, status: 'Confirmed', updatedAt: new Date().toISOString() };
+          return updated;
+        });
+        saveDemoWorkspace(ws, storage);
+        if (!updated) throw new Error('This order is unavailable.');
+        return updated;
+      },
       submitPaymentReference: async (id, reference) => {
         const cleanRef = String(reference || '').trim();
         if (!cleanRef) throw new Error('Enter your payment reference number.');
@@ -266,6 +278,7 @@ export function createManagementDataAdapter({ mode = 'supabase', storage } = {})
     updateProduct: (id, patch) => supabaseDataAdapter.updateProduct(id, patch),
     createOrder: (payload) => supabaseDataAdapter.createOrder(payload),
     updateOrder: (id, patch) => supabaseDataAdapter.updateOrder(id, patch),
+    confirmCustomerOrder: (id) => supabaseDataAdapter.confirmCustomerOrder(id),
     reviewPaymentReference: (id, reference, decision, reason) => supabaseDataAdapter.reviewPaymentReference(id, reference, decision, reason),
     submitPaymentReference: (id, reference) => supabaseDataAdapter.submitPaymentReference(id, reference),
     claimOrderTasks: (ids, kind) => supabaseDataAdapter.claimOrderTasks(ids, kind),
