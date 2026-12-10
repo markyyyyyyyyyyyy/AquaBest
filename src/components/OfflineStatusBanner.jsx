@@ -4,7 +4,6 @@ import {
   detectEffectiveOnlineStatus,
   getPendingOutboxCount
 } from '../services/offlineOutbox.js';
-import { supabaseConfigured } from '../services/supabaseClient.js';
 
 export default function OfflineStatusBanner({
   online,
@@ -138,14 +137,18 @@ export default function OfflineStatusBanner({
     );
   }
 
+  // A healthy connection is the normal state, so keep the workspace clear.
+  // Offline, retry, and queued-sync messages above remain visible when needed.
+  if (!lastSyncNote && pendingCount === 0) return null;
+
   return (
     <div className="ab-connectivity-banner is-online" role="status" aria-live="polite">
       <div className="ab-connectivity-main">
         {lastSyncNote ? <FiCheckCircle aria-hidden="true" /> : <FiWifi aria-hidden="true" />}
         <strong>
           {lastSyncNote
-            ? `Online · ${lastSyncNote}`
-            : `Online · Synced (${supabaseConfigured ? 'Supabase BaaS' : 'Local Demo Mode'})`}
+            ? lastSyncNote
+            : `${pendingCount} offline task(s) waiting to sync`}
         </strong>
       </div>
       {pendingCount > 0 && (

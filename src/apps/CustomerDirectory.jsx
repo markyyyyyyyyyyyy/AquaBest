@@ -19,6 +19,7 @@ import { getCustomerActivityBadge, getEffectiveOrderStatus, isOrderCancelled } f
 import { resolvePhysicalContainerType } from '../services/bottleCustodyService.js';
 import { formatPaymentMethodLabel } from '../components/PaymentMethodIcons.jsx';
 import ProfileAvatar from '../components/ProfileAvatar.jsx';
+import '../components/unifiedOrderDetailModal.css';
 import {
   buildCollectionReminderTemplate,
   confirmCustomerBottleReturn,
